@@ -1,0 +1,82 @@
+================================================
+TONATIUH POS - Generar APK con PWABuilder
+================================================
+
+ARCHIVOS LISTOS EN ESTA CARPETA:
+  index.html                  (la app)
+  manifest.webmanifest        (config PWA)
+  sw.js                       (service worker / offline)
+  icons/icon-192.png
+  icons/icon-512.png
+  icons/icon-512-maskable.png
+
+================================================
+PASO 1 - HOSPEDAR EN HTTPS (gratis con GitHub Pages)
+================================================
+
+PWABuilder necesita una URL pública con HTTPS. La forma mas
+facil y gratis: GitHub Pages.
+
+1. Crea cuenta en https://github.com (si no tienes).
+2. Crea un repositorio nuevo PUBLICO llamado, p. ej.:
+       tonatiuh-pos
+3. Sube TODO el contenido de esta carpeta "pwa" a la raiz
+   del repo (puedes arrastrar los archivos en la web de
+   GitHub: boton "Add file" > "Upload files").
+4. En el repo: Settings > Pages > Source: "Deploy from a
+   branch" > Branch: main / root > Save.
+5. Espera 1-2 min. Tu app estara en:
+       https://TU_USUARIO.github.io/tonatiuh-pos/
+
+   Abre esa URL desde el PC para confirmar que funciona.
+
+================================================
+PASO 2 - GENERAR EL APK
+================================================
+
+1. Abre https://www.pwabuilder.com
+2. Pega tu URL (la del paso 1).
+3. Pulsa "Start".
+4. Veras una puntuacion. Si todo va bien: "Package For Stores".
+5. Elige "Android" > "Generate Package".
+6. Opciones (deja los valores por defecto excepto):
+      - Package ID:        com.tonatiuh.pos
+      - App name:          Tonatiuh POS
+      - Signing key:       "Create new" (PWABuilder te genera
+                           y descarga un keystore - GUARDALO,
+                           lo necesitas para futuras updates).
+7. Descarga el ZIP. Dentro vienen:
+      - tonatiuh-pos.apk            <- esto se instala
+      - tonatiuh-pos-signed.apk     (firmado, mejor este)
+      - signing.keystore + password (GUARDA EN LUGAR SEGURO)
+
+================================================
+PASO 3 - INSTALAR EN LA TABLET ANDROID
+================================================
+
+1. Pasa el .apk firmado a la tablet (USB, email, Drive...).
+2. En la tablet, Ajustes > Seguridad > activa "Origenes
+   desconocidos" o "Instalar apps desconocidas" para tu
+   gestor de archivos / navegador.
+3. Toca el .apk > Instalar.
+4. Abre la app. La primera vez carga desde la red; despues
+   funciona offline gracias al service worker.
+
+================================================
+ACTUALIZAR LA APP EN EL FUTURO
+================================================
+
+Cualquier cambio que hagas en index.html: subelo a GitHub.
+La APK lo recoge automaticamente al abrirla con internet
+(porque es un Trusted Web Activity, no necesitas reinstalar).
+
+Solo necesitas regenerar el APK si cambias el icono, nombre
+o package ID.
+
+================================================
+NOTA SOBRE EL ICONO
+================================================
+
+Los iconos generados son una "T" sobre circulo naranja.
+Si quieres tu logo real: reemplaza los 3 PNGs en /icons/
+manteniendo los nombres y tamaños (192x192, 512x512, 512x512).

@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tonatiuh POS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F5F3EE">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tonatiuh">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#F5F3EE;color:#1a1a18;overflow:hidden}
+
+/* ── LAYOUT ── */
+.pos-wrap{display:flex;height:100vh}
+.sidebar{width:62px;background:#1a1a18;display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:4px;flex-shrink:0;z-index:10}
+.logo{width:36px;height:36px;background:#B85C2A;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:10px;color:#fff}
+.nav-btn{width:42px;height:42px;border-radius:10px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;background:transparent;color:#999;transition:all .15s;position:relative}
+.nav-btn:hover{background:#2a2a28;color:#fff}
+.nav-btn.active{background:#B85C2A;color:#fff}
+.nav-btn .tip{position:absolute;left:52px;background:#2C2C2A;color:#fff;padding:4px 8px;border-radius:6px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:99}
+.nav-btn:hover .tip{opacity:1}
+.nav-sep{width:24px;height:1px;background:#333;margin:6px 0}
+.sb-bottom{margin-top:auto;display:flex;flex-direction:column;gap:6px;align-items:center;padding-bottom:6px}
+.bt-dot{width:8px;height:8px;border-radius:50%;background:#555}
+.bt-dot.on{background:#4ADE80}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── TOPBAR ── */
+.topbar{height:50px;background:#fff;border-bottom:1px solid #e8e6e0;display:flex;align-items:center;padding:0 16px;gap:10px;flex-shrink:0}
+.topbar-title{font-size:14px;font-weight:600;flex:1}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.badge-warm{background:#FDF0E8;color:#8B3D10}
+.badge-green{background:#DCFCE7;color:#166534}
+.badge-red{background:#FEE2E2;color:#991B1B}
+.search-input{width:180px;height:30px;border:1px solid #ddd;border-radius:8px;padding:0 10px;font-size:12px;background:#F5F3EE;outline:none;font-family:inherit}
+.search-input:focus{border-color:#B85C2A}
+.tbtn{padding:5px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;font-size:12px;cursor:pointer;font-family:inherit;font-weight:500}
+.tbtn:hover{background:#F5F3EE}
+.tbtn.primary{background:#B85C2A;border-color:#B85C2A;color:#fff}
+.tbtn.primary:hover{background:#9E4D22}
+.tbtn.danger{border-color:#DC2626;color:#DC2626}
+.tbtn.danger:hover{background:#FEE2E2}
+
+/* ── CONTENT ── */
+.content-area{flex:1;display:flex;overflow:hidden}
+.panel{flex:1;overflow-y:auto;padding:16px}
+
+/* ── TABLE MAP ── */
+.map-canvas{position:relative;flex:1;overflow:auto;background:#D5E3DB;background-image:radial-gradient(circle,#c8d9cf 1px,transparent 1px);background-size:20px 20px;min-height:100%}
+.map-toolbar{position:absolute;top:12px;left:12px;display:flex;gap:6px;z-index:5}
+.map-legend{position:absolute;top:12px;right:12px;display:flex;gap:10px;font-size:11px;color:#555;background:rgba(255,255,255,.85);padding:6px 12px;border-radius:8px;z-index:5}
+.ldot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.ldot-free{background:#fff;border:1px solid #bbb}
+.ldot-eat{background:#2563EB}
+.ldot-bill{background:#DC2626}
+.ldot-off{background:#aaa}
+
+/* Table shapes on map */
+.map-table{position:absolute;cursor:pointer;user-select:none;transition:box-shadow .15s}
+.map-table:hover{z-index:5}
+.map-table.dragging{z-index:99;opacity:.85}
+
+/* Table inner */
+.mt-body{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,.12);background:#fff;position:relative}
+.mt-body.round{border-radius:50%}
+.mt-body.rect{border-radius:10px}
+.mt-body.state-eating{background:#DBEAFE;border-color:#2563EB}
+.mt-body.state-billed{background:#FEE2E2;border-color:#DC2626}
+.mt-body.state-inactive{background:#E5E5E5;border-color:#aaa;opacity:.5}
+
+.mt-num{font-size:16px;font-weight:700;color:#1a1a18}
+.mt-amount{font-size:10px;font-weight:500;color:#444;margin-top:1px}
+.mt-edit{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#B85C2A;color:#fff;border:none;cursor:pointer;font-size:9px;display:none;align-items:center;justify-content:center}
+.map-table:hover .mt-edit{display:flex}
+
+/* Chairs */
+.chair{position:absolute;width:14px;height:14px;border-radius:50%;background:#8B7355;border:1.5px solid #6B5740}
+.mt-body.state-eating ~ .chair{background:#3B82F6;border-color:#1D4ED8}
+.mt-body.state-billed ~ .chair{background:#EF4444;border-color:#B91C1C}
+.mt-body.state-inactive ~ .chair{background:#bbb;border-color:#999}
+
+/* Add table button on map */
+.map-add-btn{position:absolute;bottom:16px;right:16px;width:48px;height:48px;border-radius:50%;background:#B85C2A;color:#fff;border:none;cursor:pointer;font-size:24px;box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:5;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.map-add-btn:hover{transform:scale(1.1)}
+
+/* ── MENU GRID ── */
+.cat-tabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.cat-tab{padding:14px 26px;border-radius:14px;border:1px solid #ddd;font-size:17px;font-weight:600;cursor:pointer;background:#fff;color:#444;transition:all .15s;font-family:inherit;min-height:52px;letter-spacing:.2px}
+.cat-tab:hover{background:#F5F3EE}
+.cat-tab.active{background:#B85C2A;border-color:#B85C2A;color:#fff;box-shadow:0 2px 6px rgba(184,92,42,.3)}
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item-card{background:#fff;border:1px solid #eee;border-radius:10px;padding:10px;cursor:pointer;transition:all .15s;position:relative}
+.item-card:hover{border-color:#B85C2A;transform:translateY(-1px);box-shadow:0 2px 8px rgba(184,92,42,.12)}
+.item-emoji{font-size:24px;margin-bottom:6px;display:block}
+.item-name{font-size:12px;font-weight:500;line-height:1.3;margin-bottom:3px}
+.item-price{font-size:12px;color:#8B3D10;font-weight:600}
+.item-cat-label{font-size:10px;color:#999;margin-bottom:4px}
+.item-mod-badge{position:absolute;top:6px;right:6px;font-size:9px;background:#FDF0E8;color:#8B3D10;padding:2px 6px;border-radius:6px;font-weight:600}
+
+/* ── ORDER PANEL ── */
+.order-panel{width:290px;background:#fff;border-left:1px solid #e8e6e0;display:flex;flex-direction:column;flex-shrink:0}
+.order-head{padding:12px 14px;border-bottom:1px solid #eee}
+.order-head-row{display:flex;align-items:center;justify-content:space-between}
+.order-title{font-size:14px;font-weight:600}
+.order-items{flex:1;overflow-y:auto;padding:10px}
+.order-empty{text-align:center;padding:40px 0;color:#aaa;font-size:12px}
+.o-item{display:flex;align-items:flex-start;gap:6px;padding:8px 0;border-bottom:1px solid #f3f2ed}
+.o-qty{display:flex;align-items:center;gap:3px;padding-top:2px}
+.qbtn{width:20px;height:20px;border-radius:50%;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;color:#555;font-family:inherit}
+.qbtn:hover{background:#F5F3EE}
+.qnum{font-size:12px;font-weight:600;min-width:16px;text-align:center}
+.o-info{flex:1;min-width:0}
+.o-name{font-size:12px;font-weight:500}
+.o-mods{font-size:10px;color:#B85C2A;margin-top:1px}
+.o-uprice{font-size:11px;color:#888}
+.o-total{font-size:12px;font-weight:600}
+
+.order-totals{padding:10px 14px;border-top:1px solid #eee}
+.t-row{display:flex;justify-content:space-between;font-size:12px;color:#666;margin-bottom:3px}
+.t-row.grand{font-size:15px;font-weight:600;color:#1a1a18;margin-top:6px;border-top:1px solid #eee;padding-top:6px;margin-bottom:10px}
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pbtn{padding:8px 0;border-radius:8px;border:1px solid #ddd;cursor:pointer;font-size:12px;font-weight:500;font-family:inherit;transition:all .15s;background:#F5F3EE;color:#1a1a18;text-align:center}
+.pbtn:hover:not(:disabled){background:#ede9e2}
+.pbtn.primary{background:#B85C2A;border-color:#B85C2A;color:#fff}
+.pbtn.primary:hover:not(:disabled){background:#9E4D22}
+.pbtn.danger{border-color:#DC2626;color:#DC2626;background:#fff}
+.pbtn.danger:hover:not(:disabled){background:#FEE2E2}
+.pbtn:disabled{opacity:.3;cursor:not-allowed}
+
+/* ── EDITOR ── */
+.editor-toolbar{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+.editor-list{display:flex;flex-direction:column;gap:6px}
+.edit-row{display:flex;align-items:center;gap:10px;padding:10px;background:#fff;border:1px solid #eee;border-radius:8px}
+.edit-emoji{font-size:22px}
+.edit-info{flex:1;min-width:0}
+.edit-name{font-size:13px;font-weight:500}
+.edit-meta{font-size:11px;color:#888}
+
+/* ── STATS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border:1px solid #eee;border-radius:12px;padding:16px}
+.stat-label{font-size:11px;color:#888;font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:700;color:#1a1a18}
+.stat-compare{font-size:11px;margin-top:4px;font-weight:500}
+.stat-compare.up{color:#166534}
+.stat-compare.down{color:#991B1B}
+.stat-compare.neutral{color:#888}
+.stats-section{margin-bottom:24px}
+.stats-section h3{font-size:13px;font-weight:600;margin-bottom:10px;color:#555}
+.bar-chart{display:flex;flex-direction:column;gap:6px}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-label{width:100px;font-size:11px;font-weight:500;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:22px;background:#F5F3EE;border-radius:6px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:6px;display:flex;align-items:center;padding:0 6px;font-size:10px;font-weight:600;color:#fff;min-width:fit-content;transition:width .4s ease}
+.bar-fill.current{background:#B85C2A}
+.bar-fill.prev{background:#D4B89C}
+.bar-amount{font-size:11px;font-weight:500;color:#666;width:70px;text-align:right}
+.hour-chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding:0 4px}
+.hour-bar{flex:1;background:#B85C2A;border-radius:4px 4px 0 0;position:relative;min-width:12px;transition:height .4s ease;cursor:default}
+.hour-bar:hover::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#2C2C2A;color:#fff;padding:3px 6px;border-radius:4px;font-size:10px;white-space:nowrap;margin-bottom:4px}
+.hour-labels{display:flex;gap:3px;padding:4px 4px 0;font-size:9px;color:#888}
+.hour-labels span{flex:1;text-align:center;min-width:12px}
+
+/* ── SHIFT BANNER ── */
+.shift-banner{padding:8px 16px;background:#FEF3C7;border-bottom:1px solid #FDE68A;display:flex;align-items:center;gap:10px;font-size:12px;color:#92400E;font-weight:500}
+.shift-banner.active{background:#DCFCE7;border-color:#BBF7D0;color:#166534}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;width:480px;max-width:100%;max-height:90vh;display:flex;flex-direction:column}
+.modal.sm{width:320px}
+.modal.wide{width:720px}
+.mhead{padding:14px 18px;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between}
+.mtitle{font-size:15px;font-weight:600}
+.mx{width:26px;height:26px;border-radius:50%;border:none;background:#F5F3EE;cursor:pointer;font-size:13px}
+.mx:hover{background:#ede9e2}
+.mbody{padding:18px;overflow-y:auto;flex:1}
+.mfoot{padding:10px 18px;border-top:1px solid #eee;display:flex;gap:6px;justify-content:flex-end}
+.mlabel{font-size:12px;color:#666;margin-bottom:4px;font-weight:500}
+.input{width:100%;height:36px;border:1px solid #ddd;border-radius:8px;padding:0 10px;font-size:13px;background:#F5F3EE;outline:none;font-family:inherit}
+.input:focus{border-color:#B85C2A}
+.input.lg{height:42px;font-size:18px;font-weight:600}
+.textarea{width:100%;min-height:50px;resize:vertical;padding:8px 10px;border:1px solid #ddd;border-radius:8px;background:#F5F3EE;font-family:inherit;font-size:12px;outline:none}
+.textarea:focus{border-color:#B85C2A}
+.fg{margin-bottom:12px}
+.frow3{display:grid;grid-template-columns:70px 1fr 100px;gap:10px}
+.sel{height:36px;border:1px solid #ddd;border-radius:8px;padding:0 10px;font-size:13px;background:#F5F3EE;font-family:inherit;outline:none;width:100%}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.chk input{margin:0}
+.btn{padding:7px 14px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer;font-size:12px;font-family:inherit;font-weight:500}
+.btn:hover{background:#F5F3EE}
+.btn.primary{background:#B85C2A;border-color:#B85C2A;color:#fff}
+.btn.primary:hover{background:#9E4D22}
+.btn.danger{border-color:#DC2626;color:#DC2626}
+.btn.danger:hover{background:#FEE2E2}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Mod groups editor */
+.mg{margin-bottom:14px;padding:10px;background:#F5F3EE;border-radius:8px}
+.mg-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.mg-opts{display:flex;flex-direction:column;gap:4px;margin-bottom:4px}
+.mg-opt{display:grid;grid-template-columns:1fr 80px 28px;gap:6px;align-items:center}
+.mg-add{font-size:11px;color:#B85C2A;cursor:pointer;background:none;border:none;text-align:left;font-family:inherit}
+
+/* Mod selector */
+.ms-group{margin-bottom:14px}
+.ms-title{font-size:12px;font-weight:500;margin-bottom:6px}
+.ms-req{color:#DC2626;font-size:10px;margin-left:4px}
+.ms-opts{display:flex;flex-direction:column;gap:4px}
+.ms-opt{display:flex;align-items:center;padding:8px 10px;border:1px solid #ddd;border-radius:8px;cursor:pointer;transition:all .15s;background:#fff;font-size:12px}
+.ms-opt:hover{border-color:#B85C2A;background:#FDF0E8}
+.ms-opt.sel{border-color:#B85C2A;background:#FDF0E8}
+.ms-opt input{margin-right:8px}
+.ms-name{flex:1}
+.ms-price{color:#B85C2A;font-weight:500}
+
+/* Ticket preview */
+.ticket-pre{font-family:'Courier New',monospace;background:#fff;padding:14px;border:1px dashed #ccc;border-radius:8px;font-size:11px;line-height:1.5;white-space:pre-wrap}
+
+/* Toast */
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1a1a18;color:#F5F3EE;padding:8px 18px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9999;white-space:nowrap;max-width:90vw}
+.toast.show{opacity:1}
+.empty-s{text-align:center;padding:40px 0;color:#888;font-size:12px}
+
+/* ── WAITERS ── */
+.waiter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-bottom:24px}
+.waiter-card{background:#fff;border:1px solid #eee;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.waiter-card.active{border-color:#16A34A;background:#F0FDF4}
+.waiter-head{display:flex;align-items:center;gap:12px}
+.waiter-avatar{width:44px;height:44px;border-radius:50%;background:#B85C2A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0}
+.waiter-card.active .waiter-avatar{background:#16A34A}
+.waiter-name{font-size:15px;font-weight:600}
+.waiter-status{font-size:11px;color:#888;margin-top:2px}
+.waiter-status.on{color:#16A34A;font-weight:600}
+.waiter-actions{display:flex;gap:6px;flex-wrap:wrap}
+.waiter-actions .btn{flex:1;min-height:38px;font-size:13px}
+.waiter-time{font-size:12px;color:#555;background:#F5F3EE;padding:6px 10px;border-radius:6px}
+
+/* ── MOVE TABLE GRID ── */
+.move-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;max-height:340px;overflow:auto}
+.move-tbl{padding:14px 8px;background:#fff;border:2px solid #ddd;border-radius:10px;cursor:pointer;text-align:center;font-weight:600;font-size:14px;transition:all .15s}
+.move-tbl:hover{border-color:#B85C2A;background:#FDF0E8}
+.move-tbl.busy{opacity:.5;border-style:dashed}
+.move-tbl .mt-sm{font-size:10px;font-weight:400;color:#888;display:block;margin-top:2px}
+
+/* ── PAY METHOD MODAL ── */
+.pay-method-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pay-method{padding:30px 14px;background:#F5F3EE;border:2px solid #ddd;border-radius:14px;cursor:pointer;text-align:center;font-size:16px;font-weight:600;transition:all .15s;font-family:inherit;color:#1a1a18}
+.pay-method:hover{border-color:#B85C2A;background:#FDF0E8;transform:translateY(-2px)}
+.pay-method .pm-icon{font-size:36px;display:block;margin-bottom:8px}
+
+/* ── MAP EDITOR ENHANCED ── */
+.map-edit-banner{position:absolute;top:12px;left:12px;right:12px;background:#1a1a18;color:#fff;padding:10px 16px;border-radius:10px;display:flex;align-items:center;gap:10px;z-index:6;flex-wrap:wrap;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.map-edit-banner .meb-title{font-weight:600;font-size:13px;flex:1;min-width:160px}
+.map-edit-banner .meb-hint{font-size:11px;color:#bbb;flex:1;min-width:140px}
+.map-edit-banner .tbtn{font-size:13px;padding:8px 14px}
+.map-canvas.editing{background-image:radial-gradient(circle,#B85C2A 1px,transparent 1px);background-size:20px 20px;background-color:#FDF0E8}
+.map-table.editable .mt-edit{display:flex;width:24px;height:24px;font-size:12px;top:-10px;right:-10px}
+.map-table.editable .mt-body{outline:2px dashed #B85C2A;outline-offset:3px}
+.map-table.editable{touch-action:none;cursor:grab}
+.map-table.editable.dragging{cursor:grabbing}
+
+/* ── RESPONSIVE TABLET ── */
+@media (max-width:1100px){
+  .order-panel{width:260px}
+  .sidebar{width:64px}
+  .nav-btn{width:46px;height:46px;font-size:19px}
+  .cat-tab{padding:14px 22px;font-size:16px}
+  .items-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .item-emoji{font-size:28px}
+  .item-name{font-size:13px}
+  .item-price{font-size:13px}
+  .pbtn{padding:14px 0;font-size:14px;min-height:48px}
+  .qbtn{width:30px;height:30px;font-size:16px}
+  .qnum{font-size:14px;min-width:22px}
+}
+@media (max-width:900px){
+  .order-panel{width:240px}
+  .topbar-title{font-size:13px}
+  .search-input{width:130px}
+  .cat-tab{padding:12px 18px;font-size:15px;min-height:48px}
+  .items-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .map-legend{font-size:10px;padding:5px 8px;gap:6px}
+  .stats-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+}
+@media (max-width:760px){
+  .order-panel{width:220px}
+  .panel{padding:12px}
+}
+@media (pointer:coarse){
+  .qbtn{width:32px;height:32px;font-size:18px}
+  .pbtn{min-height:50px}
+  .btn{min-height:40px;padding:10px 16px;font-size:13px}
+  .tbtn{min-height:36px;padding:8px 14px;font-size:13px}
+  .nav-btn{width:48px;height:48px;font-size:20px}
+  .ms-opt{padding:14px;font-size:14px}
+  .cat-tab{min-height:54px}
+}
+</style>
+</head>
+<body>
+
+<div class="pos-wrap">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">🔥</div>
+  <button class="nav-btn active" id="btn-tables" onclick="go('tables')">🪑<span class="tip">Mesas</span></button>
+  <button class="nav-btn" id="btn-menu" onclick="go('menu')">🍔<span class="tip">Carta</span></button>
+  <button class="nav-btn" id="btn-waiters" onclick="go('waiters')">👥<span class="tip">Camareros</span></button>
+  <div class="nav-sep"></div>
+  <button class="nav-btn" id="btn-editor" onclick="go('editor')">✏️<span class="tip">Editar carta</span></button>
+  <button class="nav-btn" id="btn-stats" onclick="go('stats')">📊<span class="tip">Estadísticas</span></button>
+  <button class="nav-btn" onclick="openPresetsManager()">💬<span class="tip">Comentarios predeterminados</span></button>
+  <div class="sb-bottom">
+    <button class="nav-btn" onclick="connectPrinter()">🖨️<span class="tip" id="bt-tip">Conectar impresora</span></button>
+    <span class="bt-dot" id="bt-dot"></span>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SHIFT BANNER -->
+  <div class="shift-banner" id="shift-banner"></div>
+
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">Mesas</span>
+    <input class="search-input" type="text" placeholder="Buscar..." id="search-box" oninput="onSearch(this.value)" style="display:none">
+    <span class="badge badge-warm" id="tbl-badge" style="display:none">Sin mesa</span>
+    <button class="tbtn primary" id="topbar-act" style="display:none" onclick="openItemEditor()">+ Nuevo plato</button>
+  </div>
+
+  <div class="content-area">
+
+    <!-- TABLES MAP -->
+    <div class="panel" id="view-tables" style="padding:0;display:flex;flex-direction:column;">
+      <div class="map-canvas" id="map-canvas">
+        <div class="map-toolbar" id="map-toolbar-view">
+          <button class="tbtn" id="edit-map-btn" onclick="toggleMapEdit()">🔧 Editar mapa</button>
+        </div>
+        <div class="map-edit-banner" id="map-edit-banner" style="display:none">
+          <span class="meb-title">🔧 Modo edición</span>
+          <span class="meb-hint">Arrastra mesas · Toca ⚙ para editar · Botón + abajo para añadir</span>
+          <button class="tbtn" onclick="addTableOnMap()">+ Añadir mesa</button>
+          <button class="tbtn primary" onclick="toggleMapEdit()">✅ Hecho</button>
+        </div>
+        <div class="map-legend" id="map-legend">
+          <span><span class="ldot ldot-free"></span>Libre</span>
+          <span><span class="ldot ldot-eat"></span>Comiendo</span>
+          <span><span class="ldot ldot-bill"></span>Cuenta</span>
+          <span><span class="ldot ldot-off"></span>Inactiva</span>
+        </div>
+        <button class="map-add-btn" id="map-add-btn" onclick="addTableOnMap()" style="display:none" title="Añadir mesa">+</button>
+      </div>
+    </div>
+
+    <!-- MENU -->
+    <div class="panel" id="view-menu" style="display:none">
+      <div class="cat-tabs" id="cat-tabs"></div>
+      <div class="items-grid" id="items-grid"></div>
+    </div>
+
+    <!-- EDITOR -->
+    <div class="panel" id="view-editor" style="display:none">
+      <div class="editor-toolbar">
+        <h2 style="font-size:14px;font-weight:600">Editor de carta</h2>
+        <select class="sel" id="ed-filter" style="width:auto;height:30px;font-size:12px" onchange="renderEditor()"><option value="all">Todas</option></select>
+        <button class="btn primary" style="margin-left:auto" onclick="openItemEditor()">+ Nuevo plato</button>
+        <button class="btn" onclick="openCatManager()">Categorías</button>
+      </div>
+      <div class="editor-list" id="ed-list"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="panel" id="view-stats" style="display:none"></div>
+
+    <!-- WAITERS -->
+    <div class="panel" id="view-waiters" style="display:none">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+        <h2 style="font-size:16px;font-weight:700;flex:1">Camareros</h2>
+        <button class="btn primary" onclick="openNewWaiter()">+ Nuevo camarero</button>
+      </div>
+      <h3 style="font-size:13px;color:#555;margin-bottom:10px">Activos ahora</h3>
+      <div class="waiter-grid" id="waiters-active"></div>
+      <h3 style="font-size:13px;color:#555;margin-bottom:10px">Personal</h3>
+      <div class="waiter-grid" id="waiters-list"></div>
+      <h3 style="font-size:13px;color:#555;margin:18px 0 10px">Historial fichajes (hoy)</h3>
+      <div id="waiters-history"></div>
+    </div>
+
+    <!-- ORDER PANEL -->
+    <div class="order-panel" id="order-panel">
+      <div class="order-head"><div class="order-head-row"><span class="order-title">Pedido</span><span class="badge badge-warm" id="o-tbl">Sin mesa</span></div></div>
+      <div class="order-items" id="o-items"><p class="order-empty">Selecciona una mesa</p></div>
+      <div class="order-totals">
+        <div class="t-row"><span>Subtotal</span><span id="o-sub">0,00 €</span></div>
+        <div class="t-row"><span>IVA (10%)</span><span id="o-iva">0,00 €</span></div>
+        <div class="t-row grand"><span>Total</span><span id="o-grand">0,00 €</span></div>
+        <div class="pay-grid" style="margin-bottom:6px">
+          <button class="pbtn danger" id="b-bill" onclick="printBill()" disabled>🧾 Cuenta</button>
+          <button class="pbtn" id="b-kitchen" onclick="printKitchen()" disabled>👨‍🍳 Cocina</button>
+        </div>
+        <button class="pbtn primary" style="width:100%;font-size:15px;padding:14px 0" id="b-pay" onclick="openPayMethod()" disabled>💳 Cobrar</button>
+        <div class="pay-grid" style="margin-top:6px">
+          <button class="pbtn" id="b-move" onclick="openMoveTable()" disabled>↔️ Mover mesa</button>
+          <button class="pbtn danger" id="b-clear" onclick="clearOrder()" disabled>Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- CASH MODAL -->
+<div class="modal-overlay" id="cash-modal"><div class="modal sm"><div class="mhead"><span class="mtitle">Cobro en efectivo</span><button class="mx" onclick="closeM('cash-modal')">✕</button></div><div class="mbody">
+  <div class="modal-total" style="font-size:28px;font-weight:700;color:#B85C2A;margin-bottom:14px" id="cash-display">0,00 €</div>
+  <div class="mlabel">Entregado</div>
+  <input class="input lg" type="number" id="cash-in" placeholder="0,00" step="0.01" oninput="calcChange()" style="margin-bottom:8px">
+  <div class="quick-cash" id="qcash" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #eee">
+    <span style="font-size:12px;color:#666">Cambio</span><span style="font-size:18px;font-weight:600" id="change-out">— €</span>
+  </div>
+</div><div class="mfoot"><button class="btn" onclick="closeM('cash-modal')">Cancelar</button><button class="btn primary" id="cash-ok" onclick="confirmCash()" disabled>Confirmar</button></div></div></div>
+
+<!-- PAY METHOD MODAL -->
+<div class="modal-overlay" id="pay-modal"><div class="modal sm"><div class="mhead"><span class="mtitle">¿Cómo cobra?</span><button class="mx" onclick="closeM('pay-modal')">✕</button></div><div class="mbody">
+  <div style="font-size:32px;font-weight:700;color:#B85C2A;text-align:center;margin-bottom:18px" id="pay-total">0,00 €</div>
+  <div class="pay-method-grid">
+    <button class="pay-method" onclick="closeM('pay-modal');openCashModal()"><span class="pm-icon">💶</span>Efectivo</button>
+    <button class="pay-method" onclick="closeM('pay-modal');payCard()"><span class="pm-icon">💳</span>Tarjeta</button>
+  </div>
+</div></div></div>
+
+<!-- MOVE TABLE MODAL -->
+<div class="modal-overlay" id="move-modal"><div class="modal"><div class="mhead"><span class="mtitle" id="mv-title">Mover comanda</span><button class="mx" onclick="closeM('move-modal')">✕</button></div><div class="mbody">
+  <p style="font-size:13px;color:#666;margin-bottom:12px">Selecciona la mesa de destino:</p>
+  <div class="move-grid" id="mv-grid"></div>
+</div></div></div>
+
+<!-- WAITER MODAL -->
+<div class="modal-overlay" id="waiter-modal"><div class="modal sm"><div class="mhead"><span class="mtitle" id="wm-title">Nuevo camarero</span><button class="mx" onclick="closeM('waiter-modal')">✕</button></div><div class="mbody">
+  <div class="fg"><div class="mlabel">Nombre</div><input class="input" id="wm-name" placeholder="Ej: María"></div>
+  <div class="fg"><div class="mlabel">PIN (4 dígitos, opcional)</div><input class="input" id="wm-pin" type="number" placeholder="1234" maxlength="4"></div>
+</div><div class="mfoot"><button class="btn danger" id="wm-del" onclick="delWaiter()" style="margin-right:auto;display:none">Eliminar</button><button class="btn" onclick="closeM('waiter-modal')">Cancelar</button><button class="btn primary" onclick="saveWaiter()">Guardar</button></div></div></div>
+
+<!-- ITEM EDITOR MODAL -->
+<div class="modal-overlay" id="item-modal"><div class="modal wide"><div class="mhead"><span class="mtitle" id="ie-title">Nuevo plato</span><button class="mx" onclick="closeM('item-modal')">✕</button></div><div class="mbody">
+  <div class="frow3"><div class="fg"><div class="mlabel">Emoji</div><input class="input" id="ie-emoji" maxlength="2" placeholder="🍔"></div><div class="fg"><div class="mlabel">Nombre</div><input class="input" id="ie-name" placeholder="Burger Wagyu"></div><div class="fg"><div class="mlabel">Precio €</div><input class="input" id="ie-price" type="number" step="0.10"></div></div>
+  <div class="fg"><div class="mlabel">Categoría</div><select class="sel" id="ie-cat"></select></div>
+  <div class="fg"><div class="mlabel">Descripción</div><textarea class="textarea" id="ie-desc" placeholder="Opcional..."></textarea></div>
+  <hr style="border:none;border-top:1px solid #eee;margin:16px 0">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px"><div><div style="font-size:13px;font-weight:600">Variables / Modificadores</div><div style="font-size:11px;color:#888">Punto, ingredientes, extras...</div></div><button class="btn" onclick="addMG()">+ Grupo</button></div>
+  <div id="mg-box"></div>
+</div><div class="mfoot"><button class="btn danger" id="ie-del" onclick="delItem()" style="margin-right:auto">Eliminar</button><button class="btn" onclick="closeM('item-modal')">Cancelar</button><button class="btn primary" onclick="saveItem()">Guardar</button></div></div></div>
+
+<!-- ADD ITEM MODAL (mod selector) -->
+<div class="modal-overlay" id="add-modal"><div class="modal"><div class="mhead"><span class="mtitle" id="add-title">Añadir</span><button class="mx" onclick="closeM('add-modal')">✕</button></div><div class="mbody" id="add-body"></div><div class="mfoot"><button class="btn" onclick="closeM('add-modal')">Cancelar</button><button class="btn primary" onclick="confirmAdd()">Añadir</button></div></div></div>
+
+<!-- TABLE EDITOR MODAL -->
+<div class="modal-overlay" id="tbl-modal"><div class="modal sm"><div class="mhead"><span class="mtitle" id="te-title">Mesa</span><button class="mx" onclick="closeM('tbl-modal')">✕</button></div><div class="mbody">
+  <div class="fg"><div class="mlabel">Nombre/Número</div><input class="input" id="te-name"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fg"><div class="mlabel">Comensales</div><input class="input" type="number" id="te-seats" min="1" max="20"></div><div class="fg"><div class="mlabel">Forma</div><select class="sel" id="te-shape"><option value="round">Redonda</option><option value="rect">Rectangular</option></select></div></div>
+  <div class="fg"><div class="mlabel">Orientación</div><div style="display:flex;gap:6px;align-items:center"><input class="input" type="number" id="te-rot" min="0" max="359" step="15" style="flex:1"><button type="button" class="btn" onclick="rotTbl(-90)">⟲ 90°</button><button type="button" class="btn" onclick="rotTbl(90)">⟳ 90°</button></div></div>
+  <div class="fg"><label class="chk"><input type="checkbox" id="te-active">Mesa activa</label></div>
+</div><div class="mfoot"><button class="btn danger" id="te-del" onclick="delTable()" style="margin-right:auto">Eliminar</button><button class="btn" onclick="closeM('tbl-modal')">Cancelar</button><button class="btn primary" onclick="saveTableEdit()">Guardar</button></div></div></div>
+
+<!-- EDIT NOTE -->
+<div class="modal-overlay" id="editnote-modal"><div class="modal sm"><div class="mhead"><span class="mtitle">Comentario para cocina</span><button class="mx" onclick="closeM('editnote-modal')">✕</button></div><div class="mbody">
+  <div class="fg"><div class="mlabel">Predeterminados</div><div id="en-presets" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>
+  <div class="fg"><div class="mlabel">Comentario</div><textarea class="input" id="en-text" rows="3" style="width:100%;resize:vertical;font-family:inherit"></textarea></div>
+</div><div class="mfoot"><button class="btn" onclick="closeM('editnote-modal')">Cancelar</button><button class="btn primary" onclick="saveEditNote()">Guardar</button></div></div></div>
+
+<!-- PRESET NOTES MANAGER -->
+<div class="modal-overlay" id="presets-modal"><div class="modal sm"><div class="mhead"><span class="mtitle">Comentarios predeterminados</span><button class="mx" onclick="closeM('presets-modal')">✕</button></div><div class="mbody">
+  <div id="presets-list"></div>
+  <div class="fg" style="display:flex;gap:6px;margin-top:10px;border-top:2px solid #ddd;padding-top:10px"><input class="input" id="preset-group-new" placeholder="Nueva sección (ej: Café, Hamburguesas...)" style="flex:1"><button class="btn primary" onclick="addPresetGroup()">+ Sección</button></div>
+</div><div class="mfoot"><button class="btn primary" onclick="closeM('presets-modal')">Hecho</button></div></div></div>
+
+<!-- NEW TABLE -->
+<div class="modal-overlay" id="newtbl-modal"><div class="modal sm"><div class="mhead"><span class="mtitle">Nueva mesa</span><button class="mx" onclick="closeM('newtbl-modal')">✕</button></div><div class="mbody">
+  <div class="fg"><div class="mlabel">Nombre/Número</div><input class="input" id="nt-name"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fg"><div class="mlabel">Comensales</div><input class="input" type="number" id="nt-seats" min="1" max="20" value="4"></div><div class="fg"><div class="mlabel">Forma</div><select class="sel" id="nt-shape"><option value="round">Redonda</option><option value="rect">Rectangular</option></select></div></div>
+  <div class="fg"><div class="mlabel">Orientación (°)</div><input class="input" type="number" id="nt-rot" min="0" max="359" step="15" value="0"></div>
+</div><div class="mfoot"><button class="btn" onclick="closeM('newtbl-modal')">Cancelar</button><button class="btn primary" onclick="confirmNewTable()">Añadir</button></div></div></div>
+
+<!-- CATEGORY MANAGER -->
+<div class="modal-overlay" id="cat-modal"><div class="modal sm"><div class="mhead"><span class="mtitle">Categorías</span><button class="mx" onclick="closeM('cat-modal')">✕</button></div><div class="mbody">
+  <div id="cat-list" style="margin-bottom:10px"></div>
+  <div style="display:flex;gap:6px"><input class="input" id="new-cat" placeholder="Nueva categoría"><button class="btn primary" onclick="addCat()">+</button></div>
+</div><div class="mfoot"><button class="btn primary" onclick="closeM('cat-modal')">Hecho</button></div></div></div>
+
+<!-- TICKET PREVIEW -->
+<div class="modal-overlay" id="ticket-modal"><div class="modal sm"><div class="mhead"><span class="mtitle" id="tk-title">Ticket</span><button class="mx" onclick="closeM('ticket-modal')">✕</button></div><div class="mbody"><div class="ticket-pre" id="tk-pre"></div></div><div class="mfoot"><button class="btn" onclick="closeM('ticket-modal')">Cerrar</button><button class="btn primary" onclick="sendTicket()">🖨️ Imprimir</button></div></div></div>
+
+<!-- SHIFT END SUMMARY -->
+<div class="modal-overlay" id="shift-modal"><div class="modal"><div class="mhead"><span class="mtitle">Resumen de turno</span><button class="mx" onclick="closeM('shift-modal')">✕</button></div><div class="mbody" id="shift-summary"></div><div class="mfoot"><button class="btn primary" onclick="closeM('shift-modal')">Cerrar</button></div></div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════ STATE ═══════════════════ */
+const SK='tonatiuh_v3';
+let categories=['Entrantes','Ensaladas','Patatas','Costillas','Hamburguesas','Postres','Bebidas'];
+let menu=[
+  {id:1,cat:'Entrantes',name:'Chicken Fingers',price:8.50,emoji:'🍗',desc:'',mods:[]},
+  {id:2,cat:'Entrantes',name:'Barritas de queso',price:7.50,emoji:'🧀',desc:'',mods:[]},
+  {id:3,cat:'Entrantes',name:'Aritos de cebolla',price:6.50,emoji:'🧅',desc:'',mods:[]},
+  {id:4,cat:'Entrantes',name:'Nachos',price:9.00,emoji:'🫓',desc:'',mods:[]},
+  {id:5,cat:'Ensaladas',name:'Ensalada Tonatiuh',price:10.50,emoji:'🥗',desc:'',mods:[]},
+  {id:6,cat:'Ensaladas',name:'Ensalada Cajún',price:11.00,emoji:'🥗',desc:'',mods:[]},
+  {id:7,cat:'Ensaladas',name:'Ensalada Kentucky',price:10.50,emoji:'🥗',desc:'',mods:[]},
+  {id:8,cat:'Patatas',name:'Patatas fritas',price:4.50,emoji:'🍟',desc:'',mods:[]},
+  {id:9,cat:'Patatas',name:'Patatas Tonatiuh',price:5.50,emoji:'🍟',desc:'',mods:[]},
+  {id:10,cat:'Patatas',name:'Patatas granjeras',price:5.50,emoji:'🍟',desc:'',mods:[]},
+  {id:11,cat:'Costillas',name:'Costillar BBQ grande',price:22.50,emoji:'🥩',desc:'',mods:[]},
+  {id:12,cat:'Costillas',name:'½ Costillar BBQ',price:14.50,emoji:'🥩',desc:'',mods:[]},
+  {id:13,cat:'Hamburguesas',name:'Burger de buey',price:14.50,emoji:'🍔',desc:'',mods:[
+    {id:'g1',name:'Punto de cocción',required:true,multi:false,options:[{name:'Poco hecha',price:0},{name:'Al punto',price:0},{name:'Hecha',price:0},{name:'Muy hecha',price:0}]},
+    {id:'g2',name:'Quitar ingredientes',required:false,multi:true,options:[{name:'Sin lechuga',price:0},{name:'Sin tomate',price:0},{name:'Sin cebolla',price:0}]},
+    {id:'g3',name:'Extras',required:false,multi:true,options:[{name:'Extra queso',price:1.50},{name:'Extra bacon',price:2.00},{name:'Doble carne',price:5.00}]}
+  ]},
+  {id:14,cat:'Hamburguesas',name:'Burger Wagyu',price:19.50,emoji:'🍔',desc:'',mods:[{id:'g1',name:'Punto de cocción',required:true,multi:false,options:[{name:'Poco hecha',price:0},{name:'Al punto',price:0},{name:'Hecha',price:0}]}]},
+  {id:15,cat:'Hamburguesas',name:'Burger Bacon',price:15.50,emoji:'🍔',desc:'',mods:[]},
+  {id:16,cat:'Hamburguesas',name:'Burger Doble',price:17.50,emoji:'🍔',desc:'',mods:[]},
+  {id:17,cat:'Postres',name:'Brownie casero',price:5.50,emoji:'🍫',desc:'',mods:[]},
+  {id:18,cat:'Postres',name:'Tarta de queso',price:5.50,emoji:'🍰',desc:'',mods:[]},
+  {id:19,cat:'Postres',name:'Helado americano',price:4.50,emoji:'🍨',desc:'',mods:[]},
+  {id:20,cat:'Bebidas',name:'Refresco',price:2.80,emoji:'🥤',desc:'',mods:[]},
+  {id:21,cat:'Bebidas',name:'Cerveza',price:3.20,emoji:'🍺',desc:'',mods:[]},
+  {id:22,cat:'Bebidas',name:'Agua mineral',price:1.80,emoji:'💧',desc:'',mods:[]},
+  {id:23,cat:'Bebidas',name:'Batido',price:4.50,emoji:'🥛',desc:'',mods:[]}
+];
+let tables=[
+  {id:1,name:'S1',seats:2,shape:'rect',x:40,y:30,active:true,state:'empty',order:[]},
+  {id:2,name:'S2',seats:4,shape:'rect',x:200,y:30,active:true,state:'empty',order:[]},
+  {id:3,name:'S3',seats:4,shape:'rect',x:40,y:160,active:true,state:'empty',order:[]},
+  {id:4,name:'S4',seats:4,shape:'rect',x:200,y:160,active:true,state:'empty',order:[]},
+  {id:5,name:'S5',seats:2,shape:'rect',x:40,y:350,active:true,state:'empty',order:[]},
+  {id:6,name:'S6',seats:6,shape:'rect',x:120,y:260,active:true,state:'empty',order:[]},
+  {id:7,name:'S7',seats:4,shape:'rect',x:260,y:350,active:true,state:'empty',order:[]},
+  {id:8,name:'S8',seats:6,shape:'rect',x:120,y:440,active:true,state:'empty',order:[]},
+  {id:9,name:'S9',seats:4,shape:'round',x:160,y:350,active:true,state:'empty',order:[]},
+  {id:10,name:'T1',seats:2,shape:'round',x:440,y:320,active:true,state:'empty',order:[]},
+  {id:11,name:'T2',seats:2,shape:'round',x:550,y:320,active:true,state:'empty',order:[]},
+  {id:12,name:'T3',seats:2,shape:'round',x:440,y:420,active:true,state:'empty',order:[]},
+  {id:13,name:'T4',seats:2,shape:'round',x:550,y:420,active:true,state:'empty',order:[]}
+];
+let curCat='Todos',curView='tables',selTblId=null,nextItemId=24,nextTblId=14;
+let mapEdit=false;
+
+/* Shifts & stats */
+let currentShift=null; // {startTime,sales:[{time,amount,method,items}]}
+let shiftHistory=[]; // completed shifts
+
+/* Waiters */
+let waiters=[]; // {id,name,pin,clockIns:[{in,out}]}
+let nextWaiterId=1;
+let editingWaiterId=null;
+let presetNoteGroups=[]; // [{name,notes:[]}]
+
+let editingItemId=null,editingTblId=null,pendingItem=null,pendingMods={},editingNoteIdx=null;
+let btDevice=null,btChar=null,curTicket='';
+
+/* ═══════ PERSISTENCE ═══════ */
+function save(){try{localStorage.setItem(SK,JSON.stringify({categories,menu,tables,nextItemId,nextTblId,currentShift,shiftHistory,waiters,nextWaiterId,presetNoteGroups}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(SK));if(d){categories=d.categories||categories;menu=d.menu||menu;tables=d.tables||tables;nextItemId=d.nextItemId||24;nextTblId=d.nextTblId||14;currentShift=d.currentShift||null;shiftHistory=d.shiftHistory||[];waiters=d.waiters||[];nextWaiterId=d.nextWaiterId||1;
+  if(d.presetNoteGroups)presetNoteGroups=d.presetNoteGroups;
+  else if(d.presetNotes&&d.presetNotes.length)presetNoteGroups=[{name:'General',notes:d.presetNotes}];
+  else presetNoteGroups=[]}}catch(e){}}
+
+/* ═══════ HELPERS ═══════ */
+const fmt=n=>n.toFixed(2).replace('.',',')+' €';
+const getTbl=id=>tables.find(t=>t.id===id);
+const selTbl=()=>selTblId?getTbl(selTblId):null;
+let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400)}
+function openM(id){document.getElementById(id).classList.add('open')}
+function closeM(id){document.getElementById(id).classList.remove('open')}
+
+/* ═══════ SHIFT MANAGEMENT ═══════ */
+function updateShiftBanner(){
+  const b=document.getElementById('shift-banner');
+  if(currentShift){
+    const d=new Date(currentShift.startTime);
+    b.className='shift-banner active';
+    b.innerHTML=`<span>🟢 Turno activo desde ${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</span>`;
+  } else {
+    b.className='shift-banner';
+    b.innerHTML=`<span>Sin turno activo</span><button class="tbtn primary" onclick="startShift()" style="margin-left:auto">Abrir turno</button>`;
+  }
+}
+function startShift(){
+  currentShift={startTime:Date.now(),sales:[],hourly:{}};
+  save();updateShiftBanner();
+  toast('Turno abierto');
+}
+function endShift(){
+  if(!currentShift)return;
+  if(!confirm('¿Cerrar el turno actual?'))return;
+  currentShift.endTime=Date.now();
+  shiftHistory.push({...currentShift});
+  showShiftSummary(currentShift);
+  currentShift=null;
+  save();updateShiftBanner();
+}
+function recordSale(amount,method,items){
+  if(!currentShift)return;
+  const h=new Date().getHours();
+  currentShift.sales.push({time:Date.now(),amount,method,items,hour:h});
+  save();updateShiftBanner();
+}
+function showShiftSummary(shift){
+  const total=shift.sales.reduce((s,x)=>s+x.amount,0);
+  const cash=shift.sales.filter(s=>s.method==='cash').reduce((s,x)=>s+x.amount,0);
+  const card=shift.sales.filter(s=>s.method==='card').reduce((s,x)=>s+x.amount,0);
+  const dur=((shift.endTime-shift.startTime)/3600000).toFixed(1);
+  document.getElementById('shift-summary').innerHTML=`
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Facturación total</div><div class="stat-value">${fmt(total)}</div></div>
+      <div class="stat-card"><div class="stat-label">Tickets</div><div class="stat-value">${shift.sales.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Ticket medio</div><div class="stat-value">${shift.sales.length?fmt(total/shift.sales.length):'—'}</div></div>
+      <div class="stat-card"><div class="stat-label">Duración</div><div class="stat-value">${dur}h</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="stat-card"><div class="stat-label">Efectivo</div><div class="stat-value">${fmt(cash)}</div></div>
+      <div class="stat-card"><div class="stat-label">Tarjeta</div><div class="stat-value">${fmt(card)}</div></div>
+    </div>`;
+  openM('shift-modal');
+}
+
+/* ═══════ STATS PAGE ═══════ */
+function clearStatsHistory(){
+  if(!shiftHistory.length){toast('No hay histórico');return}
+  if(!confirm(`¿Borrar TODAS las estadísticas anteriores (${shiftHistory.length} turnos)? Esta acción no se puede deshacer.`))return;
+  if(!confirm('Confirma de nuevo: se eliminará todo el histórico de turnos.'))return;
+  shiftHistory=[];
+  save();renderStats();toast('Histórico borrado');
+}
+function renderStats(){
+  const p=document.getElementById('view-stats');
+  const cur=currentShift;
+  const prev=shiftHistory.length?shiftHistory[shiftHistory.length-1]:null;
+
+  const cTotal=cur?cur.sales.reduce((s,x)=>s+x.amount,0):0;
+  const cCount=cur?cur.sales.length:0;
+  const cAvg=cCount?cTotal/cCount:0;
+
+  const pTotal=prev?prev.sales.reduce((s,x)=>s+x.amount,0):0;
+  const pCount=prev?prev.sales.length:0;
+  const pAvg=pCount?pTotal/pCount:0;
+
+  const cmp=(a,b)=>{
+    if(!b)return{text:'Sin datos previos',cls:'neutral'};
+    const diff=((a-b)/b*100);
+    if(Math.abs(diff)<0.5)return{text:'= igual',cls:'neutral'};
+    return diff>0?{text:`▲ ${diff.toFixed(1)}% vs anterior`,cls:'up'}:{text:`▼ ${Math.abs(diff).toFixed(1)}% vs anterior`,cls:'down'};
+  };
+
+  // Items ranking
+  const itemCounts={};
+  const sales=cur?cur.sales:[];
+  sales.forEach(s=>(s.items||[]).forEach(i=>{
+    itemCounts[i.name]=(itemCounts[i.name]||0)+i.qty;
+  }));
+  const ranked=Object.entries(itemCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxRank=ranked.length?ranked[0][1]:1;
+
+  // Prev items ranking
+  const pItemCounts={};
+  if(prev)prev.sales.forEach(s=>(s.items||[]).forEach(i=>{pItemCounts[i.name]=(pItemCounts[i.name]||0)+i.qty}));
+  const pRanked=Object.entries(pItemCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const pMaxRank=pRanked.length?pRanked[0][1]:1;
+
+  // Hourly
+  const hourly={};
+  sales.forEach(s=>{const h=s.hour;hourly[h]=(hourly[h]||0)+s.amount});
+  const hours=[];
+  for(let h=10;h<=23;h++)hours.push(h);
+  const maxH=Math.max(...hours.map(h=>hourly[h]||0),1);
+
+  // Category breakdown
+  const catTotals={};
+  sales.forEach(s=>(s.items||[]).forEach(i=>{
+    const mi=menu.find(m=>m.name===i.name);
+    const cat=mi?mi.cat:'Otros';
+    catTotals[cat]=(catTotals[cat]||0)+i.qty*i.price;
+  }));
+  const catRanked=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  const maxCat=catRanked.length?catRanked[0][1]:1;
+
+  const cmpT=cmp(cTotal,pTotal);
+  const cmpC=cmp(cCount,pCount);
+  const cmpA=cmp(cAvg,pAvg);
+
+  p.innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap"><h2 style="font-size:16px;font-weight:700;margin:0;flex:1">Estadísticas${cur?' — Turno actual':''}</h2>${cur?'<button class="tbtn danger" onclick="endShift()">Cerrar turno</button>':''}${shiftHistory.length?'<button class="tbtn" onclick="clearStatsHistory()">🗑️ Borrar histórico</button>':''}</div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Facturación</div><div class="stat-value">${fmt(cTotal)}</div><div class="stat-compare ${cmpT.cls}">${cmpT.text}</div></div>
+      <div class="stat-card"><div class="stat-label">Tickets</div><div class="stat-value">${cCount}</div><div class="stat-compare ${cmpC.cls}">${cmpC.text}</div></div>
+      <div class="stat-card"><div class="stat-label">Ticket medio</div><div class="stat-value">${cCount?fmt(cAvg):'—'}</div><div class="stat-compare ${cmpA.cls}">${cmpA.text}</div></div>
+      <div class="stat-card"><div class="stat-label">Efectivo / Tarjeta</div><div class="stat-value" style="font-size:16px">${fmt(sales.filter(s=>s.method==='cash').reduce((a,x)=>a+x.amount,0))} / ${fmt(sales.filter(s=>s.method==='card').reduce((a,x)=>a+x.amount,0))}</div></div>
+    </div>
+
+    <div class="stats-section">
+      <h3>Facturación por hora</h3>
+      <div class="hour-chart">${hours.map(h=>`<div class="hour-bar" style="height:${Math.max(2,(hourly[h]||0)/maxH*100)}%" data-tip="${h}:00 — ${fmt(hourly[h]||0)}"></div>`).join('')}</div>
+      <div class="hour-labels">${hours.map(h=>`<span>${h}</span>`).join('')}</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="stats-section">
+        <h3>Top platos — Turno actual</h3>
+        ${ranked.length?`<div class="bar-chart">${ranked.map(([name,qty])=>`
+          <div class="bar-row">
+            <div class="bar-label">${name}</div>
+            <div class="bar-track"><div class="bar-fill current" style="width:${qty/maxRank*100}%">${qty}</div></div>
+          </div>`).join('')}</div>`:'<div class="empty-s">Sin ventas aún</div>'}
+      </div>
+      <div class="stats-section">
+        <h3>Top platos — Turno anterior</h3>
+        ${pRanked.length?`<div class="bar-chart">${pRanked.map(([name,qty])=>`
+          <div class="bar-row">
+            <div class="bar-label">${name}</div>
+            <div class="bar-track"><div class="bar-fill prev" style="width:${qty/pMaxRank*100}%">${qty}</div></div>
+          </div>`).join('')}</div>`:'<div class="empty-s">Sin datos</div>'}
+      </div>
+    </div>
+
+    <div class="stats-section">
+      <h3>Facturación por categoría</h3>
+      ${catRanked.length?`<div class="bar-chart">${catRanked.map(([cat,total])=>`
+        <div class="bar-row">
+          <div class="bar-label">${cat}</div>
+          <div class="bar-track"><div class="bar-fill current" style="width:${total/maxCat*100}%">${fmt(total)}</div></div>
+        </div>`).join('')}</div>`:'<div class="empty-s">Sin ventas aún</div>'}
+    </div>
+
+    ${shiftHistory.length?`<div class="stats-section"><h3>Historial de turnos</h3>
+      <div style="display:flex;flex-direction:column;gap:6px">${shiftHistory.slice().reverse().slice(0,10).map((s,idx)=>{
+        const d=new Date(s.startTime);
+        const t=s.sales.reduce((a,x)=>a+x.amount,0);
+        const ri=shiftHistory.length-1-idx;
+        return `<div class="edit-row" style="cursor:pointer" onclick="showShiftSummary(shiftHistory[${ri}])">
+          <div class="edit-info"><div class="edit-name">${d.toLocaleDateString('es-ES')} ${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})} — ${new Date(s.endTime).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</div>
+          <div class="edit-meta">${s.sales.length} tickets · ${fmt(t)}</div></div></div>`;
+      }).join('')}</div></div>`:''}
+  `;
+}
+
+/* ═══════ VIEW ═══════ */
+function go(v){
+  curView=v;
+  ['tables','menu','editor','stats','waiters'].forEach(x=>{
+    document.getElementById('view-'+x).style.display=x===v?'':'none';
+    const b=document.getElementById('btn-'+x);if(b)b.classList.toggle('active',x===v);
+  });
+  document.getElementById('topbar-title').textContent={tables:'Mesas',menu:'Carta',editor:'Editor de carta',stats:'Estadísticas',waiters:'Camareros'}[v];
+  document.getElementById('search-box').style.display=v==='menu'?'':'none';
+  document.getElementById('tbl-badge').style.display=v==='menu'?'':'none';
+  document.getElementById('topbar-act').style.display=v==='editor'?'':'none';
+  document.getElementById('order-panel').style.display=(v==='editor'||v==='stats'||v==='waiters')?'none':'flex';
+  if(v==='tables'){renderMap()}
+  if(v==='menu'){buildCatTabs();renderItems()}
+  if(v==='editor'){popEdFilter();renderEditor()}
+  if(v==='stats'){renderStats()}
+  if(v==='waiters'){renderWaiters()}
+}
+
+/* ═══════ MAP ═══════ */
+function renderMap(){
+  const c=document.getElementById('map-canvas');
+  // Remove old tables from canvas
+  c.querySelectorAll('.map-table').forEach(e=>e.remove());
+  tables.forEach(t=>{
+    const el=document.createElement('div');
+    el.className='map-table'+(mapEdit?' editable':'');
+    el.style.left=t.x+'px';el.style.top=t.y+'px';
+    el.dataset.id=t.id;
+
+    const state=t.active?t.state:'inactive';
+    const isRound=t.shape==='round';
+    const seats=t.seats;
+    // Size based on seats and shape
+    let w,h;
+    if(isRound){
+      w=h=Math.max(50,30+seats*8);
+    } else {
+      w=Math.max(60,seats*18);
+      h=Math.max(40,30+Math.min(seats,4)*5);
+    }
+
+    const rot=t.rotation||0;
+    let html=`<div class="mt-rot" style="position:absolute;left:0;top:0;transform:rotate(${rot}deg);transform-origin:${w/2}px ${h/2}px"><div class="mt-body ${isRound?'round':'rect'} state-${state}" style="width:${w}px;height:${h}px">
+      <div class="mt-num" style="transform:rotate(${-rot}deg)">${t.name}</div>
+      ${t.order.length?`<div class="mt-amount" style="transform:rotate(${-rot}deg)">${fmt(t.order.reduce((s,o)=>s+o.totalPrice*o.qty,0)*1.1)}</div>`:''}
+      <button class="mt-edit" style="transform:rotate(${-rot}deg)" onclick="event.stopPropagation();openTblEditor(${t.id})">⚙</button>
+    </div>`;
+
+    // Place chairs
+    const chairs=placeChairs(seats,isRound,w,h);
+    chairs.forEach(ch=>{
+      html+=`<div class="chair" style="left:${ch.x}px;top:${ch.y}px"></div>`;
+    });
+    html+='</div>';
+
+    el.innerHTML=html;
+    el.onclick=()=>{if(!mapEdit)selectTbl(t.id)};
+
+    // Drag in edit mode
+    if(mapEdit){
+      el.style.cursor='grab';
+      el.addEventListener('pointerdown',e=>startDragPtr(e,t,el));
+    }
+
+    c.appendChild(el);
+  });
+}
+
+function placeChairs(n,round,w,h){
+  const chairs=[];const cs=14;const gap=4;
+  if(round){
+    const r=Math.max(w,h)/2+cs/2+gap;
+    for(let i=0;i<n;i++){
+      const a=(2*Math.PI/n)*i-Math.PI/2;
+      chairs.push({x:w/2+Math.cos(a)*r-cs/2,y:h/2+Math.sin(a)*r-cs/2});
+    }
+  } else {
+    // Distribute along perimeter of rectangle
+    const sides=[]; // top, right, bottom, left
+    const perSide=Math.ceil(n/4);
+    let placed=0;
+    // Top
+    const top=Math.min(Math.ceil(n*w/(2*(w+h))),n);
+    for(let i=0;i<top&&placed<n;i++){
+      chairs.push({x:w/(top+1)*(i+1)-cs/2,y:-cs-gap});placed++;
+    }
+    // Bottom
+    const bot=Math.min(top,n-placed);
+    for(let i=0;i<bot&&placed<n;i++){
+      chairs.push({x:w/(bot+1)*(i+1)-cs/2,y:h+gap});placed++;
+    }
+    // Left
+    const left=Math.min(Math.ceil((n-placed)/2),n-placed);
+    for(let i=0;i<left&&placed<n;i++){
+      chairs.push({x:-cs-gap,y:h/(left+1)*(i+1)-cs/2});placed++;
+    }
+    // Right
+    while(placed<n){
+      const right=n-placed;
+      for(let i=0;i<right;i++){
+        chairs.push({x:w+gap,y:h/(right+1)*(i+1)-cs/2});placed++;
+      }
+    }
+  }
+  return chairs;
+}
+
+/* Drag */
+let dragTbl=null,dragOff={x:0,y:0};
+function startDragPtr(e,t,el){
+  if(e.target.closest('.mt-edit'))return;
+  e.preventDefault();
+  dragTbl=t;dragEl=el;
+  const rect=el.getBoundingClientRect();
+  dragOff={x:e.clientX-rect.left,y:e.clientY-rect.top};
+  el.classList.add('dragging');
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+  el.addEventListener('pointermove',onDragPtr);
+  el.addEventListener('pointerup',endDragPtr);
+  el.addEventListener('pointercancel',endDragPtr);
+}
+function onDragPtr(e){
+  if(!dragTbl||!dragEl)return;
+  e.preventDefault();
+  const canvas=document.getElementById('map-canvas');
+  const cr=canvas.getBoundingClientRect();
+  dragTbl.x=Math.max(0,snap(e.clientX-cr.left-dragOff.x+canvas.scrollLeft));
+  dragTbl.y=Math.max(0,snap(e.clientY-cr.top-dragOff.y+canvas.scrollTop));
+  dragEl.style.left=dragTbl.x+'px';
+  dragEl.style.top=dragTbl.y+'px';
+}
+function endDragPtr(e){
+  if(dragEl){
+    dragEl.removeEventListener('pointermove',onDragPtr);
+    dragEl.removeEventListener('pointerup',endDragPtr);
+    dragEl.removeEventListener('pointercancel',endDragPtr);
+    try{dragEl.releasePointerCapture(e.pointerId)}catch(_){}
+    dragEl.classList.remove('dragging');
+  }
+  dragTbl=null;dragEl=null;
+  save();renderMap();
+}
+function startDrag(e,t){
+  if(e.button!==0)return;
+  e.preventDefault();
+  dragTbl=t;
+  const rect=e.currentTarget.getBoundingClientRect();
+  dragOff={x:e.clientX-rect.left,y:e.clientY-rect.top};
+  e.currentTarget.classList.add('dragging');
+  document.onmousemove=onDrag;
+  document.onmouseup=endDrag;
+}
+let dragEl=null;
+function startDragTouch(e,t){
+  e.preventDefault();
+  const touch=e.touches[0];
+  dragTbl=t;
+  dragEl=e.currentTarget;
+  const rect=dragEl.getBoundingClientRect();
+  dragOff={x:touch.clientX-rect.left,y:touch.clientY-rect.top};
+  dragEl.classList.add('dragging');
+  document.addEventListener('touchmove',onDragTouch,{passive:false});
+  document.addEventListener('touchend',endDrag);
+  document.addEventListener('touchcancel',endDrag);
+}
+const SNAP=10;
+function snap(v){return Math.round(v/SNAP)*SNAP}
+function onDrag(e){
+  if(!dragTbl||!dragEl)return;
+  const canvas=document.getElementById('map-canvas');
+  const cr=canvas.getBoundingClientRect();
+  dragTbl.x=Math.max(0,snap(e.clientX-cr.left-dragOff.x+canvas.scrollLeft));
+  dragTbl.y=Math.max(0,snap(e.clientY-cr.top-dragOff.y+canvas.scrollTop));
+  dragEl.style.left=dragTbl.x+'px';
+  dragEl.style.top=dragTbl.y+'px';
+}
+function onDragTouch(e){
+  if(!dragTbl||!dragEl)return;
+  e.preventDefault();
+  const touch=e.touches[0];
+  const canvas=document.getElementById('map-canvas');
+  const cr=canvas.getBoundingClientRect();
+  dragTbl.x=Math.max(0,snap(touch.clientX-cr.left-dragOff.x+canvas.scrollLeft));
+  dragTbl.y=Math.max(0,snap(touch.clientY-cr.top-dragOff.y+canvas.scrollTop));
+  dragEl.style.left=dragTbl.x+'px';
+  dragEl.style.top=dragTbl.y+'px';
+}
+function endDrag(){
+  dragTbl=null;dragEl=null;
+  document.onmousemove=null;document.onmouseup=null;
+  document.removeEventListener('touchmove',onDragTouch);
+  document.removeEventListener('touchend',endDrag);
+  document.removeEventListener('touchcancel',endDrag);
+  save();renderMap();
+}
+
+function toggleMapEdit(){
+  mapEdit=!mapEdit;
+  document.getElementById('map-canvas').classList.toggle('editing',mapEdit);
+  document.getElementById('map-toolbar-view').style.display=mapEdit?'none':'';
+  document.getElementById('map-edit-banner').style.display=mapEdit?'flex':'none';
+  document.getElementById('map-legend').style.display=mapEdit?'none':'flex';
+  document.getElementById('map-add-btn').style.display=mapEdit?'':'none';
+  if(!mapEdit)save();
+  renderMap();
+}
+function addTableOnMap(){
+  const n=Math.max(...tables.map(t=>{const m=t.name.match(/\d+/);return m?parseInt(m):0}),0)+1;
+  document.getElementById('nt-name').value=''+n;
+  document.getElementById('nt-seats').value=4;
+  document.getElementById('nt-shape').value='round';
+  openM('newtbl-modal');
+}
+function confirmNewTable(){
+  const name=document.getElementById('nt-name').value.trim();
+  const seats=Math.max(1,parseInt(document.getElementById('nt-seats').value)||4);
+  const shape=document.getElementById('nt-shape').value;
+  const rotation=((parseInt(document.getElementById('nt-rot').value)||0)%360+360)%360;
+  if(!name){toast('Introduce un nombre');return}
+  tables.push({id:nextTblId++,name,seats,shape,rotation,x:200,y:200,active:true,state:'empty',order:[]});
+  save();closeM('newtbl-modal');renderMap();toast('Mesa añadida — arrástrala a su posición');
+}
+
+function selectTbl(id){
+  const t=getTbl(id);
+  if(!t.active){toast('Mesa inactiva');return}
+  if(!currentShift){toast('Abre un turno primero');return}
+  selTblId=id;
+  document.getElementById('o-tbl').textContent=t.name;
+  document.getElementById('tbl-badge').textContent=t.name;
+  go('menu');
+  updateOrder();
+}
+
+function openTblEditor(id){
+  editingTblId=id;const t=getTbl(id);
+  document.getElementById('te-title').textContent='Mesa '+t.name;
+  document.getElementById('te-name').value=t.name;
+  document.getElementById('te-seats').value=t.seats;
+  document.getElementById('te-shape').value=t.shape||'round';
+  document.getElementById('te-rot').value=t.rotation||0;
+  document.getElementById('te-active').checked=t.active;
+  document.getElementById('te-del').style.display=tables.length>1?'':'none';
+  openM('tbl-modal');
+}
+function saveTableEdit(){
+  const t=getTbl(editingTblId);
+  t.name=document.getElementById('te-name').value.trim()||t.name;
+  t.seats=parseInt(document.getElementById('te-seats').value)||t.seats;
+  t.shape=document.getElementById('te-shape').value;
+  t.rotation=((parseInt(document.getElementById('te-rot').value)||0)%360+360)%360;
+  t.active=document.getElementById('te-active').checked;
+  save();closeM('tbl-modal');renderMap();toast('Mesa actualizada');
+}
+function rotTbl(delta){
+  const inp=document.getElementById('te-rot');
+  const cur=parseInt(inp.value)||0;
+  inp.value=((cur+delta)%360+360)%360;
+}
+function delTable(){
+  if(!confirm('¿Eliminar?'))return;
+  tables=tables.filter(t=>t.id!==editingTblId);
+  if(selTblId===editingTblId){selTblId=null;document.getElementById('o-tbl').textContent='Sin mesa'}
+  save();closeM('tbl-modal');renderMap();toast('Eliminada');
+}
+
+/* ═══════ MENU ═══════ */
+function buildCatTabs(){
+  const cats=['Todos',...categories];
+  document.getElementById('cat-tabs').innerHTML=cats.map(c=>`<button class="cat-tab${c===curCat?' active':''}" onclick="selCat('${c.replace(/'/g,"\\'")}')">${c}</button>`).join('');
+}
+function selCat(c){curCat=c;buildCatTabs();renderItems(document.getElementById('search-box').value)}
+function onSearch(q){renderItems(q)}
+function renderItems(q=''){
+  const items=menu.filter(m=>(curCat==='Todos'||m.cat===curCat)&&(!q||m.name.toLowerCase().includes(q.toLowerCase())));
+  document.getElementById('items-grid').innerHTML=items.length?items.map(m=>`<div class="item-card" onclick="clickItem(${m.id})">
+    ${m.mods&&m.mods.length?'<span class="item-mod-badge">opciones</span>':''}
+    <span class="item-emoji">${m.emoji||'🍽️'}</span><div class="item-cat-label">${m.cat}</div>
+    <div class="item-name">${m.name}</div><div class="item-price">${fmt(m.price)}</div></div>`).join(''):'<div class="empty-s">Sin resultados</div>';
+}
+function clickItem(id){
+  if(!selTblId){toast('Selecciona una mesa');go('tables');return}
+  const item=menu.find(m=>m.id===id);
+  if(item.mods&&item.mods.length)openModModal(item);
+  else addToOrder(item,[],0,'');
+}
+function openModModal(item){
+  pendingItem=item;pendingMods={};
+  document.getElementById('add-title').textContent=item.name;
+  const modsHtml=(item.mods||[]).map(g=>`
+    <div class="ms-group"><div class="ms-title">${g.name}${g.required?'<span class="ms-req">obligatorio</span>':''}</div>
+    <div class="ms-opts">${g.options.map((o,i)=>`<label class="ms-opt" onclick="togMod('${g.id}',${i},${g.multi})">
+      <input type="${g.multi?'checkbox':'radio'}" name="m-${g.id}" data-g="${g.id}" data-i="${i}">
+      <span class="ms-name">${o.name}</span>${o.price>0?`<span class="ms-price">+${fmt(o.price)}</span>`:''}
+    </label>`).join('')}</div></div>`).join('');
+  const presetChips=presetNoteGroups.length?presetNoteGroups.filter(g=>g.notes&&g.notes.length).map(g=>`<div style="margin-bottom:8px"><div style="font-size:11px;color:#999;font-weight:600;margin-bottom:4px;text-transform:uppercase">${g.name}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${g.notes.map(n=>`<button type="button" class="btn" style="padding:6px 10px;font-size:12px" onclick="appendNoteText('add-note','${n.replace(/'/g,"\\'")}')">+ ${n.replace(/"/g,'&quot;')}</button>`).join('')}</div></div>`).join(''):'';
+  document.getElementById('add-body').innerHTML=modsHtml+`
+    <div class="ms-group"><div class="ms-title">Comentario para cocina</div>
+    ${presetChips}
+    <textarea class="input" id="add-note" rows="2" placeholder="Ej: sin queso, poco hecho, sin gluten..." style="width:100%;resize:vertical;font-family:inherit"></textarea></div>`;
+  openM('add-modal');
+}
+function togMod(gid,idx,multi){
+  if(!pendingMods[gid])pendingMods[gid]=[];
+  if(multi){const i=pendingMods[gid].indexOf(idx);if(i>=0)pendingMods[gid].splice(i,1);else pendingMods[gid].push(idx)}
+  else pendingMods[gid]=[idx];
+  document.querySelectorAll('.ms-opt').forEach(el=>{
+    const inp=el.querySelector('input');
+    if(inp.dataset.g===gid){const i=parseInt(inp.dataset.i);inp.checked=pendingMods[gid].includes(i);el.classList.toggle('sel',inp.checked)}
+  });
+}
+function confirmAdd(){
+  const groups=pendingItem.mods||[];
+  for(const g of groups)if(g.required&&(!pendingMods[g.id]||!pendingMods[g.id].length)){toast('Selecciona: '+g.name);return}
+  const mods=[];let extra=0;
+  groups.forEach(g=>{if(pendingMods[g.id])pendingMods[g.id].forEach(i=>{mods.push(g.options[i].name);extra+=g.options[i].price||0})});
+  const note=(document.getElementById('add-note')?.value||'').trim();
+  addToOrder(pendingItem,mods,extra,note);closeM('add-modal');pendingItem=null;pendingMods={};
+}
+function addToOrder(item,mods,extra,note){
+  const t=selTbl();if(!t)return;
+  const tp=item.price+(extra||0);const mk=mods.join('|');
+  const ex=note?null:t.order.find(o=>o.itemId===item.id&&o.mods.join('|')===mk&&!o.note);
+  if(ex)ex.qty++;else t.order.push({itemId:item.id,name:item.name,basePrice:item.price,totalPrice:tp,mods,qty:1,note:note||''});
+  if(t.state==='empty')t.state='eating';
+  save();updateOrder();toast(item.name+' añadido');
+}
+function editNote(i){
+  editingNoteIdx=i;
+  const t=selTbl();if(!t)return;
+  document.getElementById('en-text').value=t.order[i].note||'';
+  renderEditNotePresets();
+  openM('editnote-modal');
+}
+function renderEditNotePresets(){
+  const c=document.getElementById('en-presets');
+  const groups=presetNoteGroups.filter(g=>g.notes&&g.notes.length);
+  c.innerHTML=groups.length?groups.map(g=>`<div style="margin-bottom:8px"><div style="font-size:11px;color:#999;font-weight:600;margin-bottom:4px;text-transform:uppercase">${g.name}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${g.notes.map(n=>`<button type="button" class="btn" style="padding:6px 10px;font-size:12px" onclick="appendNoteText('en-text','${n.replace(/'/g,"\\'")}')">+ ${n.replace(/"/g,'&quot;')}</button>`).join('')}</div></div>`).join(''):'<span style="color:#999;font-size:12px">Sin comentarios predeterminados. Añádelos en 💬 (barra lateral).</span>';
+}
+function appendNoteText(taId,text){
+  const ta=document.getElementById(taId);if(!ta)return;
+  ta.value=(ta.value.trim()?ta.value.trim()+', ':'')+text;
+}
+function saveEditNote(){
+  const t=selTbl();if(!t||editingNoteIdx==null)return;
+  t.order[editingNoteIdx].note=document.getElementById('en-text').value.trim();
+  editingNoteIdx=null;closeM('editnote-modal');save();updateOrder();
+}
+function openPresetsManager(){renderPresetsList();openM('presets-modal')}
+function renderPresetsList(){
+  const c=document.getElementById('presets-list');
+  c.innerHTML=presetNoteGroups.length?presetNoteGroups.map((g,gi)=>`
+    <div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px;background:#fafafa">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+        <input class="input" value="${(g.name||'').replace(/"/g,'&quot;')}" oninput="updatePresetGroupName(${gi},this.value)" placeholder="Nombre de sección" style="flex:1;font-weight:600">
+        <button class="btn danger" title="Eliminar sección" onclick="delPresetGroup(${gi})">🗑️</button>
+      </div>
+      ${(g.notes||[]).map((n,ni)=>`<div style="display:flex;gap:6px;align-items:center;padding:4px 0"><input class="input" value="${n.replace(/"/g,'&quot;')}" oninput="updatePresetNote(${gi},${ni},this.value)" style="flex:1"><button class="btn danger" onclick="delPresetNote(${gi},${ni})">✕</button></div>`).join('')}
+      <div style="display:flex;gap:6px;margin-top:6px"><input class="input" id="preset-new-${gi}" placeholder="Nuevo comentario" style="flex:1"><button class="btn primary" onclick="addPresetNote(${gi})">+</button></div>
+    </div>
+  `).join(''):'<p style="color:#999;font-size:13px;margin-bottom:10px">Aún no hay secciones. Crea una abajo (ej: "Café", "Hamburguesas", "Ensaladas") y añade dentro los comentarios.</p>';
+}
+function addPresetGroup(){
+  const inp=document.getElementById('preset-group-new');
+  const v=inp.value.trim();if(!v)return;
+  presetNoteGroups.push({name:v,notes:[]});inp.value='';save();renderPresetsList();
+}
+function updatePresetGroupName(gi,v){presetNoteGroups[gi].name=v;save()}
+function delPresetGroup(gi){
+  if(!confirm(`¿Eliminar la sección "${presetNoteGroups[gi].name}" y todos sus comentarios?`))return;
+  presetNoteGroups.splice(gi,1);save();renderPresetsList();
+}
+function addPresetNote(gi){
+  const inp=document.getElementById('preset-new-'+gi);
+  const v=inp.value.trim();if(!v)return;
+  if(!presetNoteGroups[gi].notes)presetNoteGroups[gi].notes=[];
+  presetNoteGroups[gi].notes.push(v);inp.value='';save();renderPresetsList();
+}
+function updatePresetNote(gi,ni,v){presetNoteGroups[gi].notes[ni]=v.trim();save()}
+function delPresetNote(gi,ni){presetNoteGroups[gi].notes.splice(ni,1);save();renderPresetsList()}
+function chgQty(i,d){const t=selTbl();if(!t)return;t.order[i].qty+=d;if(t.order[i].qty<=0)t.order.splice(i,1);if(!t.order.length)t.state='empty';save();updateOrder()}
+function updateOrder(){
+  const t=selTbl();const el=document.getElementById('o-items');
+  if(!t||!t.order.length){el.innerHTML=`<p class="order-empty">${t?'Añade platos':'Selecciona mesa'}</p>`}
+  else{el.innerHTML=t.order.map((o,i)=>`<div class="o-item"><div class="o-qty"><button class="qbtn" onclick="chgQty(${i},-1)">−</button><span class="qnum">${o.qty}</span><button class="qbtn" onclick="chgQty(${i},1)">+</button></div><div class="o-info"><div class="o-name">${o.name} <button class="qbtn" style="font-size:11px;padding:0 6px" title="Comentario" onclick="editNote(${i})">💬</button></div>${o.mods.length?`<div class="o-mods">↳ ${o.mods.join(' · ')}</div>`:''}${o.note?`<div class="o-mods" style="color:#B85C2A;font-style:italic">📝 ${o.note}</div>`:''}<div class="o-uprice">${fmt(o.totalPrice)} u.</div></div><div class="o-total">${fmt(o.totalPrice*o.qty)}</div></div>`).join('')}
+  const sub=t?t.order.reduce((s,o)=>s+o.totalPrice*o.qty,0):0;
+  document.getElementById('o-sub').textContent=fmt(sub);
+  document.getElementById('o-iva').textContent=fmt(sub*.1);
+  document.getElementById('o-grand').textContent=fmt(sub*1.1);
+  const has=t&&t.order.length>0;
+  ['b-pay','b-clear','b-bill','b-kitchen','b-move'].forEach(id=>document.getElementById(id).disabled=!has);
+}
+function clearOrder(){const t=selTbl();if(!t||!confirm('¿Cancelar pedido?'))return;t.order=[];t.state='empty';save();updateOrder();toast('Cancelado')}
+function getGrand(){const t=selTbl();return t?t.order.reduce((s,o)=>s+o.totalPrice*o.qty,0)*1.1:0}
+
+/* ═══════ MOVE TABLE ═══════ */
+function openMoveTable(){
+  const t=selTbl();if(!t||!t.order.length)return;
+  document.getElementById('mv-title').textContent='Mover comanda de '+t.name;
+  const grid=document.getElementById('mv-grid');
+  const others=tables.filter(x=>x.id!==selTblId&&x.active);
+  grid.innerHTML=others.map(x=>{
+    const busy=x.order&&x.order.length>0;
+    return `<button class="move-tbl${busy?' busy':''}" onclick="confirmMove(${x.id})">${x.name}<span class="mt-sm">${busy?'Con comanda':x.seats+' pax'}</span></button>`;
+  }).join('')||'<div class="empty-s">No hay otras mesas</div>';
+  openM('move-modal');
+}
+function confirmMove(destId){
+  const src=selTbl();const dst=getTbl(destId);
+  if(!src||!dst)return;
+  if(dst.order.length){
+    if(!confirm(`Mesa ${dst.name} ya tiene comanda. ¿Combinarla con la de ${src.name}?`))return;
+    src.order.forEach(o=>{
+      const ex=dst.order.find(d=>d.itemId===o.itemId&&d.mods.join('|')===o.mods.join('|'));
+      if(ex)ex.qty+=o.qty;else dst.order.push({...o});
+    });
+  } else {
+    dst.order=src.order;
+  }
+  dst.state=src.state==='empty'?'eating':src.state;
+  src.order=[];src.state='empty';
+  selTblId=destId;
+  document.getElementById('o-tbl').textContent=dst.name;
+  document.getElementById('tbl-badge').textContent=dst.name;
+  save();closeM('move-modal');updateOrder();toast(`Comanda movida a ${dst.name}`);
+}
+
+/* ═══════ PAYMENT ═══════ */
+function openPayMethod(){
+  const g=getGrand();if(!g)return;
+  document.getElementById('pay-total').textContent=fmt(g);
+  openM('pay-modal');
+}
+function payCard(){
+  const g=getGrand();if(!g)return;
+  const t=selTbl();
+  recordSale(g,'card',t.order.map(o=>({name:o.name,qty:o.qty,price:o.totalPrice})));
+  toast('✓ Cobrado '+fmt(g)+' tarjeta');printReceipt('CARD');finishOrder();
+}
+function openCashModal(){
+  const g=getGrand();
+  document.getElementById('cash-display').textContent=fmt(g);
+  document.getElementById('cash-in').value='';
+  document.getElementById('change-out').textContent='— €';
+  document.getElementById('change-out').style.color='#1a1a18';
+  document.getElementById('cash-ok').disabled=true;
+  const rounds=[Math.ceil(g/5)*5,Math.ceil(g/10)*10,Math.ceil(g/20)*20,50].filter((v,i,a)=>a.indexOf(v)===i&&v>=g).slice(0,4);
+  document.getElementById('qcash').innerHTML=rounds.map(r=>`<button class="tbtn" onclick="document.getElementById('cash-in').value=${r};calcChange()">${r} €</button>`).join('');
+  openM('cash-modal');
+}
+function calcChange(){
+  const g=getGrand(),given=parseFloat(document.getElementById('cash-in').value)||0;
+  const el=document.getElementById('change-out');
+  if(given>=g){el.textContent=fmt(given-g);el.style.color='#166534';document.getElementById('cash-ok').disabled=false}
+  else{el.textContent=given>0?'Falta '+fmt(g-given):'— €';el.style.color='#991B1B';document.getElementById('cash-ok').disabled=true}
+}
+function confirmCash(){
+  const g=getGrand(),given=parseFloat(document.getElementById('cash-in').value)||0;
+  const t=selTbl();
+  recordSale(g,'cash',t.order.map(o=>({name:o.name,qty:o.qty,price:o.totalPrice})));
+  closeM('cash-modal');toast(`✓ ${fmt(g)} · Cambio: ${fmt(given-g)}`);printReceipt('CASH');finishOrder();
+}
+function finishOrder(){const t=selTbl();if(t){t.order=[];t.state='empty'}save();selTblId=null;document.getElementById('o-tbl').textContent='Sin mesa';document.getElementById('tbl-badge').textContent='Sin mesa';go('tables')}
+
+/* ═══════ EDITOR ═══════ */
+function popEdFilter(){
+  const s=document.getElementById('ed-filter');const cv=s.value;
+  s.innerHTML='<option value="all">Todas</option>'+categories.map(c=>`<option value="${c}">${c}</option>`).join('');
+  s.value=cv||'all';
+}
+function renderEditor(){
+  const f=document.getElementById('ed-filter').value;
+  const items=menu.filter(m=>f==='all'||m.cat===f);
+  document.getElementById('ed-list').innerHTML=items.length?items.map(m=>`<div class="edit-row"><div class="edit-emoji">${m.emoji||'🍽️'}</div><div class="edit-info"><div class="edit-name">${m.name}</div><div class="edit-meta">${m.cat} · ${fmt(m.price)}${m.mods&&m.mods.length?` · ${m.mods.length} mod.`:''}</div></div><button class="btn" onclick="openItemEditor(${m.id})">Editar</button></div>`).join(''):'<div class="empty-s">Sin platos</div>';
+}
+function openItemEditor(id){
+  editingItemId=id||null;const item=id?menu.find(m=>m.id===id):null;
+  document.getElementById('ie-title').textContent=item?'Editar: '+item.name:'Nuevo plato';
+  document.getElementById('ie-emoji').value=item?.emoji||'';
+  document.getElementById('ie-name').value=item?.name||'';
+  document.getElementById('ie-price').value=item?.price||'';
+  document.getElementById('ie-desc').value=item?.desc||'';
+  document.getElementById('ie-cat').innerHTML=categories.map(c=>`<option${item?.cat===c?' selected':''}>${c}</option>`).join('');
+  document.getElementById('ie-del').style.display=item?'':'none';
+  const box=document.getElementById('mg-box');box.innerHTML='';
+  if(item&&item.mods)item.mods.forEach(g=>renderMG(g));
+  openM('item-modal');
+}
+function addMG(){renderMG({id:'g_'+Date.now(),name:'',required:false,multi:false,options:[{name:'',price:0}]})}
+function renderMG(g){
+  const box=document.getElementById('mg-box');const div=document.createElement('div');div.className='mg';div.dataset.gid=g.id;
+  div.innerHTML=`<div class="mg-head"><input class="input" data-f="name" placeholder="Ej: Punto" value="${g.name||''}" style="height:30px;flex:1;min-width:120px"><label class="chk"><input type="checkbox" data-f="req" ${g.required?'checked':''}>Oblig.</label><label class="chk"><input type="checkbox" data-f="multi" ${g.multi?'checked':''}>Multi</label><button class="btn danger" style="padding:2px 8px;font-size:11px" onclick="this.closest('.mg').remove()">✕</button></div><div class="mg-opts"></div><button class="mg-add" onclick="addMGOpt(this)">+ Opción</button>`;
+  box.appendChild(div);
+  const opts=div.querySelector('.mg-opts');
+  g.options.forEach(o=>mkOpt(opts,o));
+}
+function mkOpt(container,o){
+  const r=document.createElement('div');r.className='mg-opt';
+  r.innerHTML=`<input class="input" data-f="oname" placeholder="Ej: Al punto" value="${o.name||''}" style="height:30px;font-size:12px"><input class="input" data-f="oprice" type="number" step="0.10" placeholder="€" value="${o.price||''}" style="height:30px;font-size:12px"><button class="btn" style="padding:2px 6px;font-size:11px" onclick="this.closest('.mg-opt').remove()">✕</button>`;
+  container.appendChild(r);
+}
+function addMGOpt(btn){mkOpt(btn.previousElementSibling,{name:'',price:0})}
+function saveItem(){
+  const name=document.getElementById('ie-name').value.trim(),price=parseFloat(document.getElementById('ie-price').value);
+  if(!name){toast('Nombre obligatorio');return}if(isNaN(price)||price<0){toast('Precio inválido');return}
+  const mods=[];
+  document.querySelectorAll('#mg-box .mg').forEach(div=>{
+    const gn=div.querySelector('[data-f="name"]').value.trim();if(!gn)return;
+    const req=div.querySelector('[data-f="req"]').checked,multi=div.querySelector('[data-f="multi"]').checked,opts=[];
+    div.querySelectorAll('.mg-opt').forEach(r=>{const on=r.querySelector('[data-f="oname"]').value.trim(),op=parseFloat(r.querySelector('[data-f="oprice"]').value)||0;if(on)opts.push({name:on,price:op})});
+    if(opts.length)mods.push({id:div.dataset.gid,name:gn,required:req,multi,options:opts});
+  });
+  const data={name,price,cat:document.getElementById('ie-cat').value,emoji:document.getElementById('ie-emoji').value||'🍽️',desc:document.getElementById('ie-desc').value.trim(),mods};
+  if(editingItemId){Object.assign(menu.find(m=>m.id===editingItemId),data);toast('Actualizado')}
+  else{menu.push({id:nextItemId++,...data});toast('Plato añadido')}
+  save();closeM('item-modal');renderEditor();
+}
+function delItem(){if(!confirm('¿Eliminar?'))return;menu=menu.filter(m=>m.id!==editingItemId);save();closeM('item-modal');renderEditor();toast('Eliminado')}
+
+/* ═══════ CATEGORIES ═══════ */
+function openCatManager(){renderCatList();openM('cat-modal')}
+function renderCatList(){document.getElementById('cat-list').innerHTML=categories.map((c,i)=>`<div style="display:flex;align-items:center;gap:6px;padding:6px;background:#F5F3EE;border-radius:6px;margin-bottom:4px"><span style="flex:1;font-size:12px">${c}</span><button class="btn danger" style="padding:2px 6px;font-size:10px" onclick="rmCat(${i})">✕</button></div>`).join('')}
+function addCat(){const inp=document.getElementById('new-cat'),n=inp.value.trim();if(!n)return;if(categories.includes(n)){toast('Ya existe');return}categories.push(n);inp.value='';save();renderCatList();popEdFilter()}
+function rmCat(i){const c=categories[i];if(menu.some(m=>m.cat===c)){toast('Tiene platos asignados');return}categories.splice(i,1);save();renderCatList();popEdFilter()}
+
+/* ═══════ PRINTING ═══════ */
+async function connectPrinter(){
+  if(!navigator.bluetooth){alert('Web Bluetooth no soportado.\nUsa Chrome/Edge en Android/desktop con HTTPS.');return}
+  try{
+    toast('Buscando...');
+    btDevice=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['000018f0-0000-1000-8000-00805f9b34fb','0000ff00-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','49535343-fe7d-4ae5-8fa9-9fafd205e455','e7810a71-73ae-499d-8c15-faa9aef0c3f2']});
+    const server=await btDevice.gatt.connect();const svcs=await server.getPrimaryServices();
+    let found=false;for(const svc of svcs){const chars=await svc.getCharacteristics();for(const c of chars){if(c.properties.write||c.properties.writeWithoutResponse){btChar=c;found=true;break}}if(found)break}
+    if(!btChar)throw new Error('Sin canal de escritura');
+    document.getElementById('bt-dot').classList.add('on');document.getElementById('bt-tip').textContent='Conectada: '+(btDevice.name||'Impresora');
+    btDevice.addEventListener('gattserverdisconnected',()=>{document.getElementById('bt-dot').classList.remove('on');document.getElementById('bt-tip').textContent='Conectar impresora';btChar=null;toast('Impresora desconectada')});
+    toast('✓ '+(btDevice.name||'Impresora'));
+  }catch(e){if(e.name!=='NotFoundError')toast('Error: '+e.message)}
+}
+async function sendToPrinter(text){
+  if(!btChar)return false;
+  try{const init=new Uint8Array([0x1B,0x40]),cut=new Uint8Array([0x1D,0x56,0x00]),body=new TextEncoder().encode(text+'\n\n\n');
+  const full=new Uint8Array(init.length+body.length+cut.length);full.set(init);full.set(body,init.length);full.set(cut,init.length+body.length);
+  for(let i=0;i<full.length;i+=100){const chunk=full.slice(i,i+100);btChar.properties.writeWithoutResponse?await btChar.writeValueWithoutResponse(chunk):await btChar.writeValue(chunk);await new Promise(r=>setTimeout(r,30))}
+  return true}catch(e){toast('Error impresión');return false}
+}
+function buildBill(t){
+  const W=32,center=s=>' '.repeat(Math.max(0,Math.floor((W-s.length)/2)))+s,line='-'.repeat(W);
+  let txt=center('COSTILLAS TONATIUH SL')+'\n'+center('CIF: B85631216')+'\n'+center('CALLE ORIENTE 17')+'\n'+center('DAGANZO DE ARRIBA, MADRID')+'\n'+center('CP 28814')+'\n'+center('GANADERIA PROPIA')+'\n'+line+'\n';
+  const ds=new Date().toLocaleString('es-ES');txt+=`Mesa ${t.name}`+' '.repeat(Math.max(1,W-6-t.name.length-ds.length))+ds+'\n'+line+'\n';
+  let sub=0;t.order.forEach(o=>{const lt=o.totalPrice*o.qty;sub+=lt;const l=`${o.qty}x ${o.name}`,r=lt.toFixed(2)+' E';txt+=l.substring(0,W-r.length-1)+' '.repeat(Math.max(1,W-l.length-r.length))+r+'\n';o.mods.forEach(m=>txt+='   - '+m+'\n');if(o.note)txt+='   * '+o.note+'\n'});
+  txt+=line+'\n';const iva=sub*.1,tot=sub+iva;const fl=(l,v)=>{const vs=v.toFixed(2)+' E';return l+' '.repeat(Math.max(1,W-l.length-vs.length))+vs+'\n'};
+  txt+=fl('Subtotal',sub)+fl('IVA (10%)',iva)+fl('TOTAL',tot)+line+'\n'+center('Gracias por su visita')+'\n';return txt;
+}
+function buildKitchen(t){
+  const W=32,center=s=>' '.repeat(Math.max(0,Math.floor((W-s.length)/2)))+s,line='='.repeat(W);
+  let txt=line+'\n'+center('COCINA')+'\n'+center('MESA '+t.name)+'\n'+center(new Date().toLocaleTimeString('es-ES'))+'\n'+line+'\n';
+  t.order.forEach(o=>{txt+=`${o.qty}x ${o.name}\n`;o.mods.forEach(m=>txt+='   >> '+m+'\n');if(o.note)txt+='   ** '+o.note+'\n'});
+  return txt+line+'\n';
+}
+function printBill(){const t=selTbl();if(!t)return;t.state='billed';save();curTicket=buildBill(t);document.getElementById('tk-title').textContent='Cuenta — '+t.name;document.getElementById('tk-pre').textContent=curTicket;openM('ticket-modal')}
+function printKitchen(){const t=selTbl();if(!t)return;curTicket=buildKitchen(t);document.getElementById('tk-title').textContent='Cocina — '+t.name;document.getElementById('tk-pre').textContent=curTicket;openM('ticket-modal')}
+function printReceipt(m){const t=selTbl();if(!t)return;sendToPrinter(buildBill(t)+'\n'+(m==='CASH'?'PAGADO EN EFECTIVO':'PAGADO CON TARJETA')+'\n')}
+async function sendTicket(){if(!btChar){if(!confirm('Sin impresora. ¿Conectar?'))return;await connectPrinter();if(!btChar)return}const ok=await sendToPrinter(curTicket);if(ok){toast('✓ Impreso');closeM('ticket-modal')}}
+
+/* ═══════ WAITERS ═══════ */
+function isWaiterActive(w){return w.clockIns&&w.clockIns.length&&!w.clockIns[w.clockIns.length-1].out}
+function clockIn(id){
+  const w=waiters.find(x=>x.id===id);if(!w)return;
+  if(isWaiterActive(w)){toast('Ya está fichado');return}
+  w.clockIns=w.clockIns||[];
+  w.clockIns.push({in:Date.now(),out:null});
+  save();renderWaiters();toast(w.name+' ha fichado entrada');
+}
+function clockOut(id){
+  const w=waiters.find(x=>x.id===id);if(!w||!isWaiterActive(w))return;
+  if(!confirm(`¿Fichar salida de ${w.name}?`))return;
+  w.clockIns[w.clockIns.length-1].out=Date.now();
+  save();renderWaiters();toast(w.name+' ha fichado salida');
+}
+function fmtDur(ms){const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return h>0?`${h}h ${m}m`:`${m}m`}
+function fmtTime(ts){return new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+function openNewWaiter(){
+  editingWaiterId=null;
+  document.getElementById('wm-title').textContent='Nuevo camarero';
+  document.getElementById('wm-name').value='';
+  document.getElementById('wm-pin').value='';
+  document.getElementById('wm-del').style.display='none';
+  openM('waiter-modal');
+}
+function openEditWaiter(id){
+  const w=waiters.find(x=>x.id===id);if(!w)return;
+  editingWaiterId=id;
+  document.getElementById('wm-title').textContent='Editar '+w.name;
+  document.getElementById('wm-name').value=w.name;
+  document.getElementById('wm-pin').value=w.pin||'';
+  document.getElementById('wm-del').style.display='';
+  openM('waiter-modal');
+}
+function saveWaiter(){
+  const name=document.getElementById('wm-name').value.trim();
+  const pin=document.getElementById('wm-pin').value.trim();
+  if(!name){toast('Nombre obligatorio');return}
+  if(editingWaiterId){
+    const w=waiters.find(x=>x.id===editingWaiterId);
+    w.name=name;w.pin=pin;
+  } else {
+    waiters.push({id:nextWaiterId++,name,pin,clockIns:[]});
+  }
+  save();closeM('waiter-modal');renderWaiters();toast('Guardado');
+}
+function delWaiter(){
+  const w=waiters.find(x=>x.id===editingWaiterId);if(!w)return;
+  if(isWaiterActive(w)){toast('Tiene fichaje abierto');return}
+  if(!confirm(`¿Eliminar a ${w.name}?`))return;
+  waiters=waiters.filter(x=>x.id!==editingWaiterId);
+  save();closeM('waiter-modal');renderWaiters();
+}
+function renderWaiters(){
+  const active=waiters.filter(isWaiterActive);
+  const inactive=waiters.filter(w=>!isWaiterActive(w));
+  const ae=document.getElementById('waiters-active');
+  ae.innerHTML=active.length?active.map(w=>{
+    const last=w.clockIns[w.clockIns.length-1];
+    return `<div class="waiter-card active">
+      <div class="waiter-head">
+        <div class="waiter-avatar">${w.name[0].toUpperCase()}</div>
+        <div style="flex:1"><div class="waiter-name">${w.name}</div><div class="waiter-status on">● Activo</div></div>
+      </div>
+      <div class="waiter-time">Entrada: ${fmtTime(last.in)} · ${fmtDur(Date.now()-last.in)}</div>
+      <div class="waiter-actions">
+        <button class="btn" onclick="openEditWaiter(${w.id})">Editar</button>
+        <button class="btn danger" onclick="clockOut(${w.id})">⏹ Fichar salida</button>
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty-s">Nadie fichado</div>';
+  const le=document.getElementById('waiters-list');
+  le.innerHTML=waiters.length?waiters.map(w=>{
+    const act=isWaiterActive(w);
+    return `<div class="waiter-card${act?' active':''}">
+      <div class="waiter-head">
+        <div class="waiter-avatar">${w.name[0].toUpperCase()}</div>
+        <div style="flex:1"><div class="waiter-name">${w.name}</div><div class="waiter-status${act?' on':''}">${act?'● Fichado':'Sin fichar'}</div></div>
+      </div>
+      <div class="waiter-actions">
+        <button class="btn" onclick="openEditWaiter(${w.id})">Editar</button>
+        ${act?`<button class="btn danger" onclick="clockOut(${w.id})">⏹ Salida</button>`:`<button class="btn primary" onclick="clockIn(${w.id})">▶ Entrada</button>`}
+      </div>
+    </div>`;
+  }).join(''):'<div class="empty-s">Aún no hay camareros — pulsa "+ Nuevo camarero"</div>';
+  // History today
+  const today=new Date();today.setHours(0,0,0,0);const t0=today.getTime();
+  const rows=[];
+  waiters.forEach(w=>(w.clockIns||[]).forEach(c=>{
+    if(c.in>=t0)rows.push({name:w.name,in:c.in,out:c.out});
+  }));
+  rows.sort((a,b)=>b.in-a.in);
+  document.getElementById('waiters-history').innerHTML=rows.length?rows.map(r=>{
+    const dur=r.out?fmtDur(r.out-r.in):fmtDur(Date.now()-r.in)+' (en curso)';
+    return `<div class="edit-row"><div class="edit-info"><div class="edit-name">${r.name}</div><div class="edit-meta">${fmtTime(r.in)} → ${r.out?fmtTime(r.out):'—'} · ${dur}</div></div></div>`;
+  }).join(''):'<div class="empty-s">Sin fichajes hoy</div>';
+}
+
+/* ═══════ INIT ═══════ */
+load();updateShiftBanner();renderMap();
+setInterval(()=>{if(curView==='waiters')renderWaiters()},60000);
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+</script>
+</body>
+</html>
